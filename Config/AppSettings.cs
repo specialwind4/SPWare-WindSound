@@ -72,6 +72,9 @@ namespace SPWare.VirtualSoundCanvas.Config
         /// <summary>사용자가 직접 조절한 창 높이. 0이면 내용에 맞춰 자동(설정을 접으면 줄어드는 기본 동작).</summary>
         public double WindowHeight { get; set; } = 0;
 
+        /// <summary>화면 배율(창 폭 / 기준 폭). 0이면 예전 설정이라 WindowWidth로 되살린다.</summary>
+        public double WindowScale { get; set; } = 0;
+
         /// <summary>SPE5 LCD 대비(1~16). 0이면 저장된 값 없음(펌웨어 기본값 사용). 종료할 때 저장하고 시작할 때 되돌린다.</summary>
         public int Sc55LcdContrast { get; set; } = 0;
 

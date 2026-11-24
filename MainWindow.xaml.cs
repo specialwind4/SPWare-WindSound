@@ -45,8 +45,8 @@ namespace SPWare.VirtualSoundCanvas
             Loc.Init(_settings.Language);   // 화면 언어는 시작할 때 한 번 정한다
             Loc.TranslateTree(this);        // XAML의 글자를 영어로(한국어면 아무 일도 안 함)
             Title = $"SPWare Wind Sound v{UpdateChecker.CurrentVersion()}";   // 창 제목에 버전 표시(버전은 어셈블리에서 읽는다)
-            MaxHeight = Math.Min(SystemParameters.WorkArea.Height, MaxWindowHeight); // 내용이 이보다 길면 스크롤
             RestoreWindowSize();
+            InitChrome();   // 다크 타이틀바 + 배율(창 폭에서 정해짐). MaxHeight(내용이 이보다 길면 스크롤)도 여기서 정한다
             SetupSections();
 
             Loaded += (_, _) =>
@@ -211,8 +211,10 @@ namespace SPWare.VirtualSoundCanvas
         private void RestoreWindowSize()
         {
             var work = SystemParameters.WorkArea;
-            if (_settings.WindowWidth >= MinWidth)
-                Width = Math.Min(_settings.WindowWidth, work.Width);
+            if (_settings.WindowScale > 0)
+                Width = Math.Min(BaseWidth * Math.Clamp(_settings.WindowScale, MinScale, MaxScale), work.Width);
+            else if (_settings.WindowWidth >= 750)   // 예전 버전(기본 창틀 포함 폭)에서 저장한 설정: 창틀 16만큼 빼서 같은 크기로
+                Width = Math.Min(_settings.WindowWidth - 16, work.Width);
 
             if (_settings.WindowHeight >= MinHeight)
             {
@@ -247,7 +249,7 @@ namespace SPWare.VirtualSoundCanvas
         {
             // 최대화/최소화 상태에서는 창의 "원래 크기"(RestoreBounds)를 저장한다
             var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
-            if (bounds.Width >= MinWidth) _settings.WindowWidth = bounds.Width;
+            if (bounds.Width >= MinWidth) { _settings.WindowWidth = bounds.Width; _settings.WindowScale = bounds.Width / BaseWidth; }
             _settings.WindowLeft = bounds.Left;
             _settings.WindowTop = bounds.Top;
             // 자동 맞춤(SizeToContent=Height) 상태면 높이는 저장하지 않는다
@@ -298,7 +300,7 @@ namespace SPWare.VirtualSoundCanvas
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 var workArea = SystemParameters.WorkArea;
-                MaxHeight = Math.Min(workArea.Height, MaxWindowHeight);
+                MaxHeight = ComputeMaxHeight(workArea);
                 SizeToContent = SizeToContent.Manual;
                 SizeToContent = SizeToContent.Height;
                 UpdateLayout();
@@ -882,8 +884,8 @@ namespace SPWare.VirtualSoundCanvas
                 string folder = cm ? Cm32RomPathBox.Text : Mt32RomPathBox.Text;
                 if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
                 {
-                    Log(cm ? "SPE3L 건너뜀: ROM 폴더가 지정되지 않았습니다 (SPE3L 탭에서 ROM 폴더를 고르세요)"
-                           : "SPE3 건너뜀: MT-32 ROM 폴더가 지정되지 않았습니다 (SPE3 탭의 ROM 세트에서 폴더를 고르세요)");
+                    Log(cm ? "SPE3L 건너뜀: ROM 폴더가 지정되지 않았습니다 (모듈 메뉴에서 SPE3L을 고른 뒤 설정에서 ROM 폴더를 고르세요)"
+                           : "SPE3 건너뜀: MT-32 ROM 폴더가 지정되지 않았습니다 (모듈 메뉴에서 SPE3을 고른 뒤 설정의 ROM 세트에서 폴더를 고르세요)");
                     return;
                 }
 
@@ -1065,7 +1067,7 @@ namespace SPWare.VirtualSoundCanvas
                 string folder = Sc55RomPathBox.Text;
                 if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
                 {
-                    Log("SPE5 건너뜀: SC-55mkII ROM 폴더가 지정되지 않았습니다 (SPE5 탭에서 폴더를 고르세요)");
+                    Log("SPE5 건너뜀: SC-55mkII ROM 폴더가 지정되지 않았습니다 (모듈 메뉴에서 SPE5를 고른 뒤 설정에서 폴더를 고르세요)");
                     return;
                 }
 
