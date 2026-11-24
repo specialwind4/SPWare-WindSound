@@ -216,12 +216,6 @@ namespace SPWare.VirtualSoundCanvas
             else if (_settings.WindowWidth >= 750)   // 예전 버전(기본 창틀 포함 폭)에서 저장한 설정: 창틀 16만큼 빼서 같은 크기로
                 Width = Math.Min(_settings.WindowWidth - 16, work.Width);
 
-            if (_settings.WindowHeight >= MinHeight)
-            {
-                SizeToContent = SizeToContent.Manual; // 사용자가 정한 높이를 그대로 쓴다(설정을 접고 펼 때 다시 자동 맞춤으로 돌아간다)
-                Height = Math.Min(_settings.WindowHeight, work.Height);
-            }
-
             RestoreWindowPosition();
         }
 
@@ -261,26 +255,19 @@ namespace SPWare.VirtualSoundCanvas
         {
             var sections = new (Expander Expander, string Key)[]
             {
-                (SecAll, "all"), (SecRom, "rom"), (SecCmRom, "cmrom"), (SecChannel, "channel"), (SecMidi, "midi"),
+                (SecRom, "rom"), (SecCmRom, "cmrom"), (SecChannel, "channel"), (SecMidi, "midi"),
                 (SecSc55Rom, "sc55rom"), (SecRecord, "record"), (SecAudio, "audio"), (SecLog, "log"),
             };
-            // 도움말은 처음에 접혀 있어야 하므로 "접힌 목록"이 아니라 별도 값으로 기억한다
-            SecHelp.IsExpanded = _settings.HelpExpanded && _settings.CollapsedSections.Contains("all"); // 설정이 펼쳐져 있으면 도움말은 접힌 채로 시작
-            SecHelp.Expanded += (_, _) => { _settings.HelpExpanded = true; FitWindowToContent(force: true); };
-            SecHelp.Collapsed += (_, _) => { _settings.HelpExpanded = false; FitWindowToContent(force: true); };
-
-            // 설정과 도움말은 제목 줄에 나란히 있고 하나를 펼치면 다른 하나는 접힌다(위의 두 핸들러 뒤에 연결)
-            SecAll.Expanded += (_, _) => SecHelp.IsExpanded = false;
-            SecHelp.Expanded += (_, _) => SecAll.IsExpanded = false;
+            // 설정과 도움말은 이제 별도의 창이다(InitChrome에서 본문을 떼어 창에 넣는다). 아래는 설정 창 안의 섹션 접힘 상태 기억.
 
             foreach (var (expander, key) in sections)
             {
                 expander.IsExpanded = !_settings.CollapsedSections.Contains(key);
-                expander.Expanded += (_, _) => { _settings.CollapsedSections.Remove(key); FitWindowToContent(force: true); };
+                expander.Expanded += (_, _) => { _settings.CollapsedSections.Remove(key); };
                 expander.Collapsed += (_, _) =>
                 {
                     if (!_settings.CollapsedSections.Contains(key)) _settings.CollapsedSections.Add(key);
-                    FitWindowToContent(force: true);
+                   
                 };
             }
         }
@@ -296,7 +283,7 @@ namespace SPWare.VirtualSoundCanvas
             if (!IsLoaded) return;
             // 사용자가 높이를 직접 조절했거나(SizeToContent가 Manual로 바뀜) 저장된 높이를 복원한 상태면, 기기 탭을 바꾼다고 그 높이를
             // 덮어쓰지 않는다. 설정을 접거나 펼 때(force)만 다시 내용에 맞춘다.
-            if (!force && SizeToContent == SizeToContent.Manual) return;
+            // 창 높이는 언제나 내용(앞판 + 버튼 줄)에 맞춘다. 배율이 폭에서 정해지는 창이라 높이를 따로 정해 두면 장치를 바꿀 때 아래가 비거나 잘린다.
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 var workArea = SystemParameters.WorkArea;
@@ -1284,12 +1271,27 @@ namespace SPWare.VirtualSoundCanvas
 
         private bool _cleanedUp;
 
+        // 공개판: 코드로 만드는 글자와 새 창을 영어로(한국어면 아무 일도 안 함)
+        partial void TranslateHook(ref string text) => text = Loc.T(text);
+        partial void AuxWindowLoaded(Window window)
+        {
+            Loc.TranslateTree(window);          // 접혀 있는 하위 항목까지(논리 트리) + 누락 점검 덤프
+            Loc.TranslateVisualTree(window);    // 템플릿이 만든 요소
+        }
+
         /// <summary>
         /// 닫히는 중(취소되지 않았을 때)에 설정 저장과 엔진 정리를 끝낸다. WPF가 창을 닫은 뒤 내부 종료 처리에서 예외를 던지면
         /// OnClosed가 실행되지 않아 설정 저장과 SC-55 백업 저장이 빠질 수 있어서, 그 영향을 받지 않는 Closing 단계에서 한다.
         /// </summary>
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
+            // 닫기(X, Alt+F4)는 종료가 아니라 트레이로 보낸다. 진짜 종료는 [종료] 메뉴나 로그오프/시스템 종료일 때만.
+            if (!_exiting)
+            {
+                e.Cancel = true;
+                HideToTray();
+                return;
+            }
             base.OnClosing(e);
             if (!e.Cancel) ShutdownCleanup();
         }

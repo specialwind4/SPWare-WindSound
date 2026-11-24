@@ -31,8 +31,17 @@ namespace SPWare.VirtualSoundCanvas
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hWnd);
 
+        private static EventWaitHandle? _activateEvent;   // 두 번째 실행이 신호를 보내면 첫 번째가 (트레이에서) 창을 연다
+
         private static void ActivateRunningInstance()
         {
+            try
+            {
+                using var signal = EventWaitHandle.OpenExisting(@"Local\SPWare.WindSound.Public.SingleInstance.Activate");
+                signal.Set();   // 트레이에 숨어 있어 보이는 창이 없는 경우도 이 신호로 다시 열린다
+            }
+            catch { /* 신호를 못 보내도 아래 방법으로 시도한다 */ }
+
             try
             {
                 using var me = Process.GetCurrentProcess();
@@ -64,6 +73,11 @@ namespace SPWare.VirtualSoundCanvas
             }
 
             base.OnStartup(e);
+
+            _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\SPWare.WindSound.Public.SingleInstance.Activate");
+            ThreadPool.RegisterWaitForSingleObject(_activateEvent, (_, _) =>
+                Current?.Dispatcher.BeginInvoke(new Action(() => (Current.MainWindow as SPWare.VirtualSoundCanvas.MainWindow)?.RestoreFromTray())),
+                null, Timeout.Infinite, false);
 
             // UI 스레드에서 터진 예외
             DispatcherUnhandledException += (_, args) =>
