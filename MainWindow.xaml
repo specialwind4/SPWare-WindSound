@@ -574,16 +574,31 @@
                     <Popup x:Name="IconPopup" PlacementTarget="{Binding ElementName=IconMenuButton}" Placement="Bottom"
                            StaysOpen="False" PopupAnimation="None">
                         <Border Background="#1B1B22" BorderBrush="#3C3C48" BorderThickness="1" CornerRadius="6" Padding="4">
-                            <StackPanel MinWidth="190">
-                                <TextBlock Text="모듈" Foreground="#9A9AA6" FontSize="11" Margin="8,4,0,2"/>
-                                <StackPanel x:Name="ModuleItems"/>
+                            <StackPanel MinWidth="150">
+                                <Button x:Name="ModuleHeader" Style="{StaticResource MenuItemButton}" Click="OnMenuHeaderEnter" MouseEnter="OnMenuHeaderEnter">
+                                    <Grid>
+                                        <TextBlock Text="모듈" Margin="22,0,0,0" Foreground="#E8E8ED" VerticalAlignment="Center"/>
+                                        <TextBlock Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="#9A9AA6"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    </Grid>
+                                </Button>
+                                <Button x:Name="SizeHeader" Style="{StaticResource MenuItemButton}" Click="OnMenuHeaderEnter" MouseEnter="OnMenuHeaderEnter">
+                                    <Grid>
+                                        <TextBlock Text="크기" Margin="22,0,0,0" Foreground="#E8E8ED" VerticalAlignment="Center"/>
+                                        <TextBlock Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="#9A9AA6"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    </Grid>
+                                </Button>
                                 <Border Height="1" Background="#34343F" Margin="4,6"/>
-                                <TextBlock Text="크기" Foreground="#9A9AA6" FontSize="11" Margin="8,2,0,2"/>
-                                <StackPanel x:Name="SizeItems"/>
-                                <Border Height="1" Background="#34343F" Margin="4,6"/>
-                                <Button Style="{StaticResource MenuItemButton}" Click="OnExitClick">
+                                <Button Style="{StaticResource MenuItemButton}" Click="OnExitClick" MouseEnter="OnMenuLeafEnter">
                                     <TextBlock Text="종료" Margin="22,0,0,0" Foreground="#E8E8ED" VerticalAlignment="Center"/>
                                 </Button>
+                                <Popup x:Name="SubPopup" Placement="Right" StaysOpen="True" PopupAnimation="None"
+                                       HorizontalOffset="2" VerticalOffset="-5">
+                                    <Border Background="#1B1B22" BorderBrush="#3C3C48" BorderThickness="1" CornerRadius="6" Padding="4">
+                                        <StackPanel x:Name="SubItems" MinWidth="130"/>
+                                    </Border>
+                                </Popup>
                             </StackPanel>
                         </Border>
                     </Popup>

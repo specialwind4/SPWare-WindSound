@@ -49,7 +49,11 @@ namespace SPWare.VirtualSoundCanvas
             {
                 if (PresentationSource.FromVisual(this) is HwndSource src) src.AddHook(ChromeWndProc);
             };
-            IconPopup.Closed += (_, _) => _menuClosedAt = DateTime.UtcNow;
+            IconPopup.Closed += (_, _) =>
+            {
+                SubPopup.IsOpen = false;
+                _menuClosedAt = DateTime.UtcNow;
+            };
             if (Application.Current != null) Application.Current.SessionEnding += (_, _) => _exiting = true;   // 로그오프/시스템 종료는 트레이로 안 보낸다
 
             // 설정과 도움말 본문은 XAML에서는 이 창 안에 있지만, 떼어 내서 따로 창에 넣는다(컨트롤 이름과 이벤트 연결은 그대로).
@@ -108,25 +112,42 @@ namespace SPWare.VirtualSoundCanvas
         private void OnIconMenuClick(object sender, RoutedEventArgs e)
         {
             if (JustClosedMenu()) return;
-
-            ModuleItems.Children.Clear();
-            // 화면에서는 숨겼지만 기기 탭(RadioButton)이 "지금 어느 장치를 보여 줄지"의 기준이다. 메뉴는 그 목록을 그대로 쓴다.
-            foreach (var tab in EngineTabGrid.Children.OfType<RadioButton>())
-            {
-                var t = tab;
-                ModuleItems.Children.Add(MakeMenuItem(t.Content?.ToString() ?? "", t.IsChecked == true, () => t.IsChecked = true));
-            }
-
-            SizeItems.Children.Clear();
-            foreach (var p in ScalePresets)
-            {
-                double preset = p;
-                bool current = Math.Abs(_uiScale - preset) < 0.01;
-                SizeItems.Children.Add(MakeMenuItem($"{preset * 100:0}%", current, () => SetScalePreset(preset)));
-            }
-
+            SubPopup.IsOpen = false;
             IconPopup.IsOpen = true;
         }
+
+        /// <summary>[모듈] / [크기] 줄에 마우스를 올리거나 누르면 오른쪽에 하위 메뉴를 연다.</summary>
+        private void OnMenuHeaderEnter(object sender, RoutedEventArgs e)
+        {
+            var header = (Button)sender;
+            if (SubPopup.IsOpen && ReferenceEquals(SubPopup.PlacementTarget, header)) return;
+
+            SubPopup.IsOpen = false;
+            SubItems.Children.Clear();
+            if (ReferenceEquals(header, ModuleHeader))
+            {
+                // 화면에서는 숨겼지만 기기 탭(RadioButton)이 "지금 어느 장치를 보여 줄지"의 기준이다. 메뉴는 그 목록을 그대로 쓴다.
+                foreach (var tab in EngineTabGrid.Children.OfType<RadioButton>())
+                {
+                    var t = tab;
+                    SubItems.Children.Add(MakeMenuItem(t.Content?.ToString() ?? "", t.IsChecked == true, () => t.IsChecked = true));
+                }
+            }
+            else
+            {
+                foreach (var p in ScalePresets)
+                {
+                    double preset = p;
+                    bool current = Math.Abs(_uiScale - preset) < 0.01;
+                    SubItems.Children.Add(MakeMenuItem($"{preset * 100:0}%", current, () => SetScalePreset(preset)));
+                }
+            }
+            SubPopup.PlacementTarget = header;
+            SubPopup.IsOpen = true;
+        }
+
+        /// <summary>하위 메뉴가 없는 줄([종료])에 올리면 열려 있던 하위 메뉴를 닫는다.</summary>
+        private void OnMenuLeafEnter(object sender, RoutedEventArgs e) => SubPopup.IsOpen = false;
 
         private Button MakeMenuItem(string text, bool isChecked, Action onClick)
         {
@@ -151,6 +172,7 @@ namespace SPWare.VirtualSoundCanvas
             var button = new Button { Style = (Style)FindResource("MenuItemButton"), Content = grid };
             button.Click += (_, _) =>
             {
+                SubPopup.IsOpen = false;
                 IconPopup.IsOpen = false;
                 onClick();
             };
