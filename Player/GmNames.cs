@@ -55,6 +55,7 @@ namespace SPWare.VirtualSoundCanvas.Player
             return Programs[program];
         }
 
-        public static string Label(int channel, int program) => $"{program:000} {Name(channel, program)}";
+        /// <summary>화면 표시: 실기(SC-88 화면)처럼 1부터 센다(MIDI 프로그램 값 0 = 001).</summary>
+        public static string Label(int channel, int program) => $"{program + 1:000} {Name(channel, program)}";
     }
 }

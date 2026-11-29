@@ -400,7 +400,7 @@
             <TextBlock x:Name="ProgLabel" Grid.Column="4" Text="음색" FontSize="12" Foreground="#9A9AA6" VerticalAlignment="Center" Margin="16,0,8,0"/>
             <Button x:Name="BtnProgram" Grid.Column="5" Style="{StaticResource FieldBtn}" Click="OnProgramClick"
                     ToolTip="이 채널의 지금 음색 (눌러서 다른 음색으로 바꿀 수 있습니다)">
-                <TextBlock x:Name="ProgText" Text="000 Acoustic Grand Piano" TextTrimming="CharacterEllipsis" Foreground="#E8E8ED"/>
+                <TextBlock x:Name="ProgText" Text="001 Acoustic Grand Piano" TextTrimming="CharacterEllipsis" Foreground="#E8E8ED"/>
             </Button>
         </Grid>
 
