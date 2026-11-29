@@ -636,6 +636,8 @@
                               Click="OnSettingsClick"/>
                 <ToggleButton x:Name="BtnHelp" Content="도움말" Style="{StaticResource QuietToggleStyle}" Width="76" Margin="8,0,0,0"
                               Click="OnHelpClick"/>
+                <ToggleButton x:Name="BtnPlayer" Content="플레이어" Style="{StaticResource QuietToggleStyle}" Width="88" Margin="8,0,0,0"
+                              Click="OnPlayerClick" ToolTip="MIDI 파일을 바로 재생하는 플레이어 창"/>
             </StackPanel>
             <!-- 녹음: 지금 듣는 음악을 MIDI 파일 / MP3로 저장 (형식과 방식은 설정 > 녹음) -->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -908,6 +910,10 @@
                         <TextBlock Text="모듈과 화면 크기" Style="{StaticResource HelpHead}"/>
                         <TextBlock Style="{StaticResource HelpBody}"
                                    Text="타이틀바 왼쪽 아이콘을 누르면 [모듈](SPE3L / SPE3 / SPE5), [크기](50% ~ 200%), [종료] 메뉴가 나옵니다. [모듈]은 화면에 어느 장치를 보여 줄지만 고르며, 소리가 어느 장치로 가는지는 설정의 채널 배정이 정합니다. 창 가장자리를 끌어도 화면 전체가 같은 비율로 커지고 작아지며, 50%보다 작게는 줄어들지 않습니다. 설정과 도움말은 별도의 창으로 열리고, 같은 버튼을 다시 누르면 닫힙니다. 창의 X를 누르면 종료하지 않고 알림 영역(트레이)으로 숨으며, 트레이 아이콘을 누르면 다시 열립니다. 완전히 끝내려면 아이콘 메뉴나 트레이 아이콘 오른쪽 단추 메뉴의 [종료]를 누르세요. 종료할 때 보던 모듈, 창 위치와 크기, 접어 둔 설정 항목을 기억해서 다음 실행 때 그대로 엽니다. 앱은 한 번에 하나만 실행되며, 다시 실행하면 숨어 있던 창이 열립니다."/>
+
+                        <TextBlock Text="MIDI 플레이어" Style="{StaticResource HelpHead}"/>
+                        <TextBlock Style="{StaticResource HelpBody}"
+                                   Text="[플레이어] 단추를 누르면 MIDI 파일(.mid, .midi, .kar, .rmi)을 바로 재생하는 별도의 창이 열립니다. 파일이나 폴더를 창으로 끌어다 놓거나 왼쪽 위 단추로 열면 재생 목록에 쌓이고, 위치 막대, 템포(속도), 음량, 반복(없음/전체/한 곡), 이전/다음 곡을 쓸 수 있습니다. 소리는 기본적으로 앱 안의 소리 모듈로 가며(가상 MIDI 입력과 같은 길이라 MIDI 종류 자동 감지, 채널 배정, 녹음이 그대로 적용됩니다), 톱니바퀴 단추에서 시스템 MIDI 출력 장치(loopMIDI, 외부 모듈 등)로 바꿀 수 있습니다. 창을 닫아도 재생은 계속되고, 앱을 끝내거나 [종료]를 누르면 멈춥니다."/>
 
                         <TextBlock Text="MIDI 종류와 채널 배정" Style="{StaticResource HelpHead}"/>
                         <TextBlock Style="{StaticResource HelpBody}"

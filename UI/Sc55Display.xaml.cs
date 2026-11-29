@@ -329,14 +329,28 @@ namespace SPWare.VirtualSoundCanvas.UI
                 if (m.channel != _shownChannel)
                 {
                     _shownChannel = m.channel;
-                    Refresh();
+                    RequestRefresh();
                 }
             };
             router.ChannelStateChanged += (_, channel) =>
             {
-                if (channel == _shownChannel) Refresh();
+                if (channel == _shownChannel) RequestRefresh();
             };
             Refresh();
+        }
+
+        private int _refreshPending;
+
+        /// <summary>라우터 이벤트는 MIDI 스레드(가상 입력, 플레이어)에서 오므로 글자 갱신은 UI 스레드로 넘긴다(여러 번 와도 한 번만).</summary>
+        private void RequestRefresh()
+        {
+            if (Dispatcher.CheckAccess()) { Refresh(); return; }
+            if (System.Threading.Interlocked.Exchange(ref _refreshPending, 1) == 1) return;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                System.Threading.Interlocked.Exchange(ref _refreshPending, 0);
+                Refresh();
+            }));
         }
 
         private void Refresh()

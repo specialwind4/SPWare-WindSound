@@ -1,0 +1,435 @@
+<Window x:Class="SPWare.VirtualSoundCanvas.Player.PlayerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:pl="clr-namespace:SPWare.VirtualSoundCanvas.Player"
+        Title="MIDI 플레이어 - SPWare Wind Sound" Width="660" Height="420" MinWidth="560" MinHeight="100"
+        ShowInTaskbar="False" AllowDrop="True" WindowStartupLocation="Manual" WindowStyle="None"
+        FontFamily="Segoe UI" Foreground="#E8E8ED">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="34" ResizeBorderThickness="6" GlassFrameThickness="1" CornerRadius="0"/>
+    </WindowChrome.WindowChrome>
+
+    <Window.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#1C1C22" Offset="0"/>
+            <GradientStop Color="#121216" Offset="1"/>
+        </LinearGradientBrush>
+    </Window.Background>
+
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#CFCFD6"/>
+        </Style>
+
+        <!-- 타이틀바의 단추(메인 창과 같은 모양) -->
+        <Style x:Key="CaptionButton" TargetType="Button">
+            <Setter Property="Width" Value="46"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="#CFCFD6"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#2A2A34"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="#34343F"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CaptionCloseButton" TargetType="Button">
+            <Setter Property="Width" Value="46"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Foreground" Value="#CFCFD6"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#C42B1C"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="#9E2217"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 왼쪽 세로 줄의 아이콘 단추 -->
+        <Style x:Key="IconBtn" TargetType="Button">
+            <Setter Property="Width" Value="38"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Foreground" Value="#B9B9C6"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#2A2A34"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="#34343F"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 재생 조작 단추 -->
+        <Style x:Key="TransBtn" TargetType="Button">
+            <Setter Property="Width" Value="36"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="0,0,5,0"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="#E8E8ED"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="#26262F" BorderBrush="#3C3C48" BorderThickness="1" CornerRadius="5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#32323E"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="#3C3C4A"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 채널 / 음색 줄의 작은 단추와 음색 선택 칸 -->
+        <Style x:Key="StepBtn" TargetType="Button" BasedOn="{StaticResource TransBtn}">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="FontSize" Value="10"/>
+        </Style>
+        <Style x:Key="FieldBtn" TargetType="Button">
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Foreground" Value="#E8E8ED"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="#17171D" BorderBrush="#3C3C48" BorderThickness="1" CornerRadius="4" Padding="8,0">
+                            <Grid>
+                                <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                <TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="9" Foreground="#9A9AA6" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#22222A"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 메뉴 줄 -->
+        <Style x:Key="MenuItemButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#E8E8ED"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="6,6">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#2E2E3A"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 재생 목록(표): 한 줄 = 번호 / 제목 / 폴더 / 시간 / 모드. 지금 재생 중인 줄은 보라색 -->
+        <Style x:Key="PlaylistItem" TargetType="ListViewItem">
+            <Setter Property="Foreground" Value="#CFCFD6"/>
+            <Setter Property="Padding" Value="4,3"/>
+            <Setter Property="ToolTip" Value="{Binding Path}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <Border x:Name="Bd" Background="Transparent" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                            <GridViewRowPresenter Content="{TemplateBinding Content}" Columns="{TemplateBinding GridView.ColumnCollection}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#26262F"/></Trigger>
+                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="Background" Value="#33305E"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                    <Setter Property="Foreground" Value="#B8B2FF"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="CellText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListViewItem}}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="FontSize" Value="12.5"/>
+        </Style>
+
+        <Style x:Key="ListHeader" TargetType="GridViewColumnHeader">
+            <Setter Property="Foreground" Value="#B9B9C6"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridViewColumnHeader">
+                        <Border x:Name="Bd" Background="#1F1F27" BorderBrush="#34343F" BorderThickness="0,0,1,1" Padding="8,4">
+                            <Grid>
+                                <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+                                <Thumb x:Name="PART_HeaderGripper" HorizontalAlignment="Right" Width="8" Margin="0,-4,-12,-4" Cursor="SizeWE">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb"><Border Background="Transparent"/></ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#2A2A34"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 다크 스크롤바 (메인 창과 같은 모양) -->
+        <Style x:Key="DarkScrollBarThumb" TargetType="Thumb">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb"><Border Background="#4A4A58" CornerRadius="4" Margin="2"/></ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="{x:Type ScrollBar}" TargetType="ScrollBar">
+            <Setter Property="Width" Value="12"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="{TemplateBinding Background}">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Background="Transparent" BorderThickness="0"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Background="Transparent" BorderThickness="0"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb><Thumb Style="{StaticResource DarkScrollBarThumb}"/></Track.Thumb>
+                            </Track>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="PART_Track" Property="Visibility" Value="Hidden"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="RootGrid">
+    <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <!-- 직접 그린 다크 타이틀바 (메인 창과 같은 모양): 아이콘, 제목, 닫기(숨김, 재생은 계속). 빈 곳을 끌면 창이 움직인다 -->
+    <Border x:Name="TitleBar" Grid.Row="0" Height="35" Background="#101014" BorderBrush="#2A2A33" BorderThickness="0,0,0,1">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Image Grid.Column="0" Source="pack://application:,,,/Assets/app.ico" Width="16" Height="16" Margin="13,0,8,0"
+                   RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
+                       FontSize="12" Foreground="#CFCFD6" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <Button x:Name="BtnCompact" Grid.Column="2" Content="&#xE73F;" Style="{StaticResource CaptionButton}" Click="OnCompactClick"
+                    ToolTip="간략 보기"/>
+            <Button Grid.Column="3" Content="&#xE8BB;" Style="{StaticResource CaptionCloseButton}" Click="OnCloseClick"
+                    ToolTip="닫기 (재생은 계속됩니다)"/>
+        </Grid>
+    </Border>
+
+    <Grid Grid.Row="1" Margin="10,10,10,10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 왼쪽 아이콘 줄 -->
+            <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                <Button x:Name="BtnMenu" Style="{StaticResource IconBtn}" Content="&#xE700;" Click="OnMenuClick" ToolTip="메뉴"/>
+                <Button x:Name="BtnOpen" Style="{StaticResource IconBtn}" Content="&#xED25;" Click="OnOpenFilesClick" ToolTip="파일 열기 (여러 개 선택 가능)"/>
+                <Button x:Name="BtnOutput" Style="{StaticResource IconBtn}" Content="&#xE713;" Click="OnOutputClick" ToolTip="MIDI 출력 장치"/>
+                <Button x:Name="BtnList" Style="{StaticResource IconBtn}" Content="&#xE8FD;" Click="OnListToggle" ToolTip="재생 목록 보기/숨기기"/>
+            </StackPanel>
+
+            <!-- 가운데: 정보창, 위치, 조작 -->
+            <StackPanel Grid.Column="1">
+                <Border Background="#000000" BorderBrush="#34343F" BorderThickness="1" CornerRadius="4" Padding="10,7,10,7">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock x:Name="TitleText" Grid.Row="0" Grid.Column="0" FontSize="15" FontWeight="SemiBold" Foreground="#FFFFFF"
+                                   TextTrimming="CharacterEllipsis" Text="MIDI 파일을 열어 주세요"/>
+                        <TextBlock x:Name="BarText" Grid.Row="0" Grid.Column="1" FontFamily="Consolas" FontSize="14" Foreground="#E8E8ED" Margin="10,0,0,0" Text="1  1  0"/>
+                        <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" Margin="0,2,0,0">
+                            <TextBlock x:Name="TimeText" FontFamily="Consolas" FontSize="15" FontWeight="SemiBold" Foreground="#FFFFFF" Text="0:00:00.00"/>
+                            <TextBlock x:Name="TotalText" FontFamily="Consolas" FontSize="15" Foreground="#9A9AA6" Margin="8,0,0,0" Text="/ 0:00:00.00"/>
+                        </StackPanel>
+                        <TextBlock x:Name="SpeedText" Grid.Row="1" Grid.Column="1" FontFamily="Consolas" FontSize="13" Foreground="#9A9AA6" Margin="10,3,0,0" Text=""/>
+                        <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal" Margin="0,3,0,0">
+                            <Border x:Name="KindBadge" Background="#2A2A52" BorderBrush="#5A55C8" BorderThickness="1" CornerRadius="3" Padding="5,0" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="KindText" FontSize="11" FontWeight="Bold" Foreground="#C9C5FF" Text="-"/>
+                            </Border>
+                            <TextBlock x:Name="InfoText" FontSize="12.5" Foreground="#E8E8ED" VerticalAlignment="Center" Text=""/>
+                        </StackPanel>
+                        <TextBlock x:Name="BpmText" Grid.Row="2" Grid.Column="1" FontFamily="Consolas" FontSize="14" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="10,3,0,0" Text=""/>
+                        <TextBlock x:Name="OutText" Grid.Row="3" Grid.Column="0" FontSize="12" Foreground="#8FD18F" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" Text=""/>
+                        <TextBlock x:Name="SigText" Grid.Row="3" Grid.Column="1" FontFamily="Consolas" FontSize="13" Foreground="#9A9AA6" Margin="10,3,0,0" Text=""/>
+                    </Grid>
+                </Border>
+
+                <pl:DarkSlider x:Name="SeekBar" Margin="0,6,0,2"/>
+
+                <Grid Margin="0,2,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnStop" Style="{StaticResource TransBtn}" Content="&#xE71A;" Click="OnStopClick" ToolTip="정지"/>
+                        <Button x:Name="BtnPlay" Style="{StaticResource TransBtn}" Content="&#xE768;" Click="OnPlayClick" ToolTip="재생 / 일시정지"/>
+                        <Button x:Name="BtnPrev" Style="{StaticResource TransBtn}" Content="&#xE892;" Click="OnPrevClick" ToolTip="이전 곡 (3초 넘게 들었으면 처음부터)"/>
+                        <Button x:Name="BtnNext" Style="{StaticResource TransBtn}" Content="&#xE893;" Click="OnNextClick" ToolTip="다음 곡"/>
+                        <Button x:Name="BtnRepeat" Style="{StaticResource TransBtn}" Content="&#xE8EE;" Click="OnRepeatClick" ToolTip="반복: 없음"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="8,0,4,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TempoLabel" FontSize="10.5" Foreground="#9A9AA6" Text="템포 100%"/>
+                        <pl:DarkSlider x:Name="TempoSlider" Minimum="25" Maximum="200" Value="100" DefaultValue="100" Height="18"
+                                       ToolTip="재생 속도 (더블클릭하면 100%)"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="4,0,8,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="VolumeLabel" FontSize="10.5" Foreground="#9A9AA6" Text="음량 100%"/>
+                        <pl:DarkSlider x:Name="VolumeSlider" Minimum="0" Maximum="100" Value="100" DefaultValue="100" Height="18"
+                                       ToolTip="재생기 음량 (곡의 채널 음량에 곱합니다, 더블클릭하면 100%)"/>
+                    </StackPanel>
+                    <Button x:Name="BtnRecord" Grid.Column="3" Style="{StaticResource TransBtn}" Content="&#xE7C8;" Margin="0" Foreground="#E05A5A"
+                            Click="OnRecordClick" ToolTip="지금 듣는 소리를 녹음 (메인 창의 [녹음]과 같습니다)"/>
+                </Grid>
+            </StackPanel>
+
+            <!-- 오른쪽: 채널 레벨 -->
+            <pl:ChannelMeters x:Name="Meters" Grid.Column="2" Width="132" Margin="10,0,0,0"/>
+        </Grid>
+
+        <pl:PianoKeyboard x:Name="Keys" Grid.Row="1" Margin="0,10,0,0"/>
+
+        <!-- 채널 / 음색: 고른 채널의 지금 음색을 보여 주고, 골라서 바꿀 수도 있다 -->
+        <Grid x:Name="ProgRow" Grid.Row="2" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="30"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="ChLabel" Grid.Column="0" Text="채널" FontSize="12" Foreground="#9A9AA6" VerticalAlignment="Center" Margin="2,0,8,0"/>
+            <Button x:Name="BtnChPrev" Grid.Column="1" Style="{StaticResource StepBtn}" Content="&#xE76B;" Click="OnChPrev" ToolTip="이전 채널"/>
+            <TextBlock x:Name="ChText" Grid.Column="2" Text="1" FontSize="14" FontWeight="SemiBold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Button x:Name="BtnChNext" Grid.Column="3" Style="{StaticResource StepBtn}" Content="&#xE76C;" Click="OnChNext" ToolTip="다음 채널"/>
+            <TextBlock x:Name="ProgLabel" Grid.Column="4" Text="음색" FontSize="12" Foreground="#9A9AA6" VerticalAlignment="Center" Margin="16,0,8,0"/>
+            <Button x:Name="BtnProgram" Grid.Column="5" Style="{StaticResource FieldBtn}" Click="OnProgramClick"
+                    ToolTip="이 채널의 지금 음색 (눌러서 다른 음색으로 바꿀 수 있습니다)">
+                <TextBlock x:Name="ProgText" Text="000 Acoustic Grand Piano" TextTrimming="CharacterEllipsis" Foreground="#E8E8ED"/>
+            </Button>
+        </Grid>
+
+        <!-- 재생 목록 -->
+        <Border x:Name="ListPanel" Grid.Row="3" Margin="0,10,0,0" Visibility="Collapsed" Background="#17171D" BorderBrush="#34343F" BorderThickness="1" CornerRadius="4">
+            <ListView x:Name="PlayList" Background="Transparent" BorderThickness="0" Foreground="#CFCFD6"
+                      ItemContainerStyle="{StaticResource PlaylistItem}" MouseDoubleClick="OnListDoubleClick" KeyDown="OnListKeyDown"
+                      SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SizeChanged="OnListSizeChanged" GridViewColumnHeader.Click="OnHeaderClick">
+                <ListView.View>
+                    <GridView AllowsColumnReorder="False" ColumnHeaderContainerStyle="{StaticResource ListHeader}">
+                        <GridViewColumn x:Name="ColNo" Header="#" Width="56">
+                            <GridViewColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource CellText}" Text="{Binding No}"/></DataTemplate></GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn x:Name="ColTitle" Header="제목" Width="240">
+                            <GridViewColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource CellText}" Text="{Binding Name}"/></DataTemplate></GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn x:Name="ColFolder" Header="폴더" Width="160">
+                            <GridViewColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource CellText}" Text="{Binding Folder}"/></DataTemplate></GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn x:Name="ColTime" Header="시간" Width="122">
+                            <GridViewColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource CellText}" Text="{Binding TimeText}"/></DataTemplate></GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn x:Name="ColMode" Header="모드" Width="70">
+                            <GridViewColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource CellText}" Text="{Binding ModeText}"/></DataTemplate></GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+        </Border>
+    </Grid>
+    </Grid>
+</Window>

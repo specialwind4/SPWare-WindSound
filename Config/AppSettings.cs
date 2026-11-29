@@ -103,6 +103,22 @@ namespace SPWare.VirtualSoundCanvas.Config
         /// <summary>저장 폴더. 비어 있으면 "음악\SPWare WindSound".</summary>
         public string RecordFolder { get; set; } = "";
 
+        // ---- MIDI 플레이어 ----
+        /// <summary>플레이어가 소리를 내보낼 곳. 빈 문자열 = 앱 안의 소리 모듈, 아니면 시스템 MIDI 출력 장치 이름.</summary>
+        public string PlayerOutputDevice { get; set; } = "";
+        /// <summary>플레이어 음량(0~100, 곡의 채널 음량에 곱한다).</summary>
+        public int PlayerVolume { get; set; } = 100;
+        /// <summary>반복: 0 없음, 1 전체, 2 한 곡.</summary>
+        public int PlayerRepeat { get; set; } = 0;
+        /// <summary>재생 목록(파일 경로)과 마지막으로 듣던 번호.</summary>
+        public List<string> PlayerPlaylist { get; set; } = new();
+        public int PlayerIndex { get; set; } = -1;
+        public bool PlayerListVisible { get; set; } = true;
+        public bool PlayerCompact { get; set; } = false;
+        public double PlayerListHeight { get; set; } = 280;
+        public double? PlayerLeft { get; set; }
+        public double? PlayerTop { get; set; }
+
         // ---- 새 버전 안내(안내만 하고 자동 설치는 하지 않는다) ----
         /// <summary>하루에 한 번 GitHub에서 최신 릴리스 번호를 확인해 새 버전이 있으면 안내한다.</summary>
         public bool CheckForUpdates { get; set; } = true;

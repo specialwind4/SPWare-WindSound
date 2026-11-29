@@ -56,7 +56,7 @@ namespace SPWare.VirtualSoundCanvas
                 ApplySettingsToUi();
                 _uiReady = true;
                 StartUpdateCheck();      // 새 버전 안내(백그라운드, 인터넷이 없으면 조용히 포기)
-                if (_settings.AutoStart) StartAll();
+                if (_settings.AutoStart) _ = StartAllAsync();
             };
 
             _router.RegisterEngine(_mt32);
@@ -528,10 +528,10 @@ namespace SPWare.VirtualSoundCanvas
         /// 새 세트를 못 열었으면(ROM 폴더가 비었거나 파일이 없음) 엔진은 이전 세트 그대로이므로, 목록도 그 세트로 되돌린다.
         /// 목록의 변경 이벤트 안에서 부르므로 이 호출이 마지막 일이어야 한다.
         /// </summary>
-        private void ApplyRomSetToOpenEngine()
+        private async void ApplyRomSetToOpenEngine()
         {
             int wanted = RomSetCombo.SelectedIndex;
-            StartMt32();
+            await StartMt32();
             if (!_mt32.IsOpen) return;
             int actual = RomSetIndexOf(_mt32.RomSet);
             if (actual == wanted) return;
@@ -826,11 +826,11 @@ namespace SPWare.VirtualSoundCanvas
         private bool _coldBootNext;     // SPE3: 끈 뒤 처음 켜는 것은 실기처럼 처음 상태로 시작한다(곡 설정을 이어받지 않는다)
         private bool _cmColdBootNext;   // SPE3L: 스위치로 끈 뒤 처음 켜는 것
 
-        private void OnCm32PowerToggle(bool on)
+        private async void OnCm32PowerToggle(bool on)
         {
             if (on)
             {
-                StartCm32();
+                if (!_starting) await StartCm32();   // 전체 시작 중이면 그 안에서 켜진다
             }
             else if (_cm32.IsOpen)
             {
@@ -841,29 +841,79 @@ namespace SPWare.VirtualSoundCanvas
             Cm32Panel.SetPowered(_cm32.IsOpen);
         }
 
-        private void OnStart(object sender, RoutedEventArgs e) => StartAll();
+        private void OnStart(object sender, RoutedEventArgs e) => _ = StartAllAsync();
 
-        private void StartAll()
+        // ------------------------------------------------------------------
+        // 엔진 켜기: 화면이 멈추지 않게, 오래 걸리는 Open()만 백그라운드 스레드에서 하고 나머지(설정 읽기, 곡 설정 이어받기, 로그, 패널)는 화면 스레드에서 한다.
+        // (예전에는 시작 한 번에 엔진 여러 개를 화면 스레드에서 열어 몇 초 동안 창이 멈췄다.)
+        // ------------------------------------------------------------------
+
+        private bool _starting;
+        private System.Threading.Tasks.Task _startAllTask = System.Threading.Tasks.Task.CompletedTask;
+        private readonly System.Collections.Generic.List<System.Threading.Tasks.Task> _openTasks = new();
+
+        /// <summary>엔진을 켠다. 이미 켜는 중이면 새로 시작하지 않고 그 작업을 돌려준다(끝나면 완료).</summary>
+        private System.Threading.Tasks.Task StartAllAsync()
         {
-            CaptureUiToSettings();
+            if (_starting) return _startAllTask;
+            _starting = true;
+            _startAllTask = RunStartAll();
+            return _startAllTask;
+        }
 
-            // 각 구성요소를 독립적으로 시도 - 하나가 실패해도 나머지는 계속 진행됩니다.
-            StartMt32();
-            StartCm32();
-            StartSc55();
-            StartAudio();
-            StartMidiInput();
+        private async System.Threading.Tasks.Task RunStartAll()
+        {
+            try
+            {
+                CaptureUiToSettings();
+
+                // 각 구성요소를 독립적으로 시도 - 하나가 실패해도 나머지는 계속 진행됩니다.
+                await StartMt32();
+                await StartCm32();
+                await StartSc55();
+                if (_cleanedUp) return;
+                StartAudio();
+                StartMidiInput();
+            }
+            catch (Exception ex)
+            {
+                if (!_cleanedUp) Log(string.Format(Loc.T("시작 중 오류: {0}"), ex.Message));
+            }
+            finally
+            {
+                _starting = false;
+            }
+        }
+
+        /// <summary>엔진의 Open()을 백그라운드 스레드에서 한다. 종료할 때 끝날 때까지 기다릴 수 있게 기억해 둔다.</summary>
+        private System.Threading.Tasks.Task RunOpen(Action open)
+        {
+            var task = System.Threading.Tasks.Task.Run(open);
+            lock (_openTasks)
+            {
+                _openTasks.RemoveAll(t => t.IsCompleted);
+                _openTasks.Add(task);
+            }
+            return task;
+        }
+
+        /// <summary>열리는 중인 엔진이 있으면 끝날 때까지 기다린다(열리는 도중에 닫으면 네이티브 쪽이 망가진다). 종료 단계에서 쓴다.</summary>
+        private void WaitOpenTasks()
+        {
+            System.Threading.Tasks.Task[] tasks;
+            lock (_openTasks) tasks = _openTasks.ToArray();
+            try { System.Threading.Tasks.Task.WaitAll(tasks, 20000); } catch { /* 열기 실패는 이미 로그에 남았다 */ }
         }
 
         /// <summary>지금 이 엔진이 MIDI를 받고 있는가(기본 엔진이거나 MIDI 종류가 이 엔진의 것).</summary>
         private bool IsRoutedTo(ISynthEngine engine, MidiKind kind) =>
             ReferenceEquals(_router.ActiveEngine, engine) || _router.CurrentKind == kind;
 
-        private void StartMt32() => StartMt32Family(cm: false);
-        private void StartCm32() => StartMt32Family(cm: true);
+        private System.Threading.Tasks.Task StartMt32() => StartMt32Family(cm: false);
+        private System.Threading.Tasks.Task StartCm32() => StartMt32Family(cm: true);
 
         /// <summary>SPE3 엔진(cm=false) 또는 SPE3L 엔진(cm=true)을 ROM으로 연다. 두 엔진은 서로 따로 열고 닫는다.</summary>
-        private void StartMt32Family(bool cm)
+        private async System.Threading.Tasks.Task StartMt32Family(bool cm)
         {
             var engine = cm ? _cm32 : _mt32;
             try
@@ -910,13 +960,14 @@ namespace SPWare.VirtualSoundCanvas
                 engine.RomSet = romSet;
                 engine.ControlRomPath = control;
                 engine.PcmRomPath = pcm;
-                try { engine.Open(); }
+                try { await RunOpen(() => engine.Open()); }
                 catch
                 {
                     // 새 ROM을 못 열었으면 이전 인스턴스가 그대로 살아 있다: 설정값도 되돌려야 다음 시작 때 "그대로"로 오해하지 않는다.
                     (engine.RomSet, engine.ControlRomPath, engine.PcmRomPath) = (prevSet, prevControl, prevPcm);
                     throw;
                 }
+                if (_cleanedUp) return;   // 여는 동안 앱이 종료됐다
                 bool coldBoot = cm ? _cmColdBootNext : _coldBootNext;
                 if (cm) _cmColdBootNext = false; else _coldBootNext = false;
                 if (coldBoot) Log(cm ? "SPE3L 전원을 켰습니다 - 처음 상태에서 시작합니다 (재생 중이던 곡 설정은 이어받지 않습니다)"
@@ -1047,7 +1098,7 @@ namespace SPWare.VirtualSoundCanvas
             }
         }
 
-        private void StartSc55()
+        private async System.Threading.Tasks.Task StartSc55()
         {
             try
             {
@@ -1073,8 +1124,9 @@ namespace SPWare.VirtualSoundCanvas
 
                 string prevDir55 = _sc55.RomDirectory;
                 _sc55.RomDirectory = folder;
-                try { _sc55.Open(); }
+                try { await RunOpen(() => _sc55.Open()); }
                 catch { _sc55.RomDirectory = prevDir55; throw; }   // 못 열었으면(이전 인스턴스가 남은 경우) 다음 시작 때 "그대로"로 오해하지 않게 되돌린다
+                if (_cleanedUp) return;
                 if (_router.RestoreTo(_sc55)) Log("이전에 재생 중이던 곡 설정을 이어받았습니다 (SPE5)");
                 // 엔진이 열린 뒤, 지금 이 엔진으로 MIDI가 가고 있으면 연주 중인 곡/게임이 보낸 설정(SysEx, 음색, 음량)과 눌린 음을 새 엔진에 보낸다.
                 // 켜진 채로 다시 연 경우뿐 아니라, 게임이 먼저 연주 중일 때 처음 여는 경우도 해당한다(안 보내면 소리가 비거나 다른 음색으로 난다).
@@ -1171,8 +1223,8 @@ namespace SPWare.VirtualSoundCanvas
                 _midiIn?.Dispose(); // 다른 포트로 바꿨을 때 이전 연결 정리
                 _midiIn = new RawMidiIn();
                 // 녹음기가 먼저 받는다: 곡의 첫 음에서 녹음을 시작할 때, 그 음이 라우터 기록(상태)에 들어가기 전의 상태를 파일 앞에 넣는다
-                _midiIn.ShortMessageReceived += (_, m) => { _recorder.OnShort(m.status, m.data1, m.data2); _router.HandleShortMessage(m.status, m.data1, m.data2); };
-                _midiIn.SysExReceived += (_, data) => { _recorder.OnSysEx(data); _router.HandleSysEx(data); };
+                _midiIn.ShortMessageReceived += (_, m) => FeedShort(m.status, m.data1, m.data2);
+                _midiIn.SysExReceived += (_, data) => FeedSysEx(data);
                 _midiIn.Open(MidiInCombo.SelectedIndex);
                 _midiInIndex = MidiInCombo.SelectedIndex;
                 Log("가상 MIDI 입력 연결 완료 - 대기 중 (SysEx 포함)");
@@ -1307,6 +1359,9 @@ namespace SPWare.VirtualSoundCanvas
             if (_cleanedUp) return;
             _cleanedUp = true;
             App.ShuttingDown = true;
+
+            try { WaitOpenTasks(); } catch { }              // 열리는 도중에 닫지 않는다
+            try { _playerWin?.ForceClose(); } catch { }     // 재생을 멈추고 목록/음량을 설정에 담는다(아래 저장보다 먼저)
 
             // 각 단계가 서로의 실패에 막히지 않게 따로 감싼다(설정 저장이 실패해도 엔진 정리는 해야 한다).
             try

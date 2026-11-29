@@ -199,6 +199,8 @@ namespace SPWare.VirtualSoundCanvas
             _helpWasOpen = _helpWin?.IsVisible == true;
             _settingsWin?.Hide();
             _helpWin?.Hide();
+            _playerWasOpen = _playerWin?.IsVisible == true;
+            _playerWin?.Hide();   // 재생은 계속된다(트레이 아이콘이나 다시 실행하면 창이 다시 열린다)
             if (_tray == null)
             {
                 _tray = new TrayIcon(Title, Tr("열기"), Tr("종료"));
@@ -220,6 +222,8 @@ namespace SPWare.VirtualSoundCanvas
             Topmost = false;
             if (_settingsWasOpen) ShowAux(settings: true);
             if (_helpWasOpen) ShowAux(settings: false);
+            if (_playerWasOpen) ShowPlayer();
+            _playerWasOpen = false;
             _settingsWasOpen = _helpWasOpen = false;
         }
 
